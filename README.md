@@ -21,10 +21,6 @@ A small interactive command-line tool for exploring speech recordings. It loads 
 - **Endpoint detection** estimates a noise floor from the first 100 ms of the clip, then flags every short window whose mean absolute amplitude rises above that threshold as speech. Brief gaps and spikes are smoothed out before the speech borders are drawn.
 - **Frequency analysis** uses a Discrete Fourier Transform (NumPy's FFT under the hood) with an optional Hamming/Hanning window, while the spectrogram is built with SciPy's `signal.spectrogram`.
 
-## Author
-
-[![Author](https://andrejanesic.com/git-signature.png)](https://github.com/andrejanesic)
-
 ## Setup & Running
 
 This is a command-line Python program. Python 3 is necessary to run. It is also possible to run this program via the given Dockerfile (through Makefile), however, you'll need to modify the Makefile to include a display port for Docker in order to see Pyplot graphs. It's recommended to run this program directly on your computer without Docker.
