@@ -1,4 +1,4 @@
 .PHONY: default
 default:
-	docker build -t python-sound-lab .
-	docker run -it python-sound-lab
+	docker build -t speech-wave-explorer .
+	docker run -it speech-wave-explorer
