@@ -1,12 +1,11 @@
 import random
-from tkinter.tix import TEXT
 from typing import Dict, List
 import wave
 import numpy as np
 import sys
 import matplotlib.pyplot as plt
 import os
-import regex as re
+import re
 from constants import *
 from scipy import signal
 
@@ -53,14 +52,14 @@ class SoundWave:
 
         i = 0
         while i < len(self.values):
-            # TODO pitati jel treba i ovde abs
+            # Use the window's mean absolute amplitude as an energy estimate.
             window_avg = np.average(np.absolute(self.values[i:(i+window_w)]))
             j = 1 if window_avg > noise_l else 0
             noise_mask[i:(i+window_w)] = j
             i += window_w
 
-        # TODO pitati sto mi ovo skoro nista ne menja???
-        # TODO da li se ovo moze zameniti vektorskim racunom?
+        # Smooth the mask: re-label speech runs shorter than p frames as noise
+        # to drop brief spikes. (Could likely be vectorized.)
         length = 0
         start = -1
         curr = 0
@@ -132,7 +131,7 @@ def load_wave(filename):
         ch1 = vals[0::2]
         ch2 = vals[1::2]
 
-        # TODO this might be an SPOF, because we're averaging the two channels with floor division.
+        # Downmix stereo to mono by averaging the channels (floor division is slightly lossy).
         vals = (ch1 + ch2) // 2
 
     return SoundWave(name=filename, wave=wav, values=vals)
@@ -159,7 +158,6 @@ def plot_waves(
             _, noise_borders = sw.find_endpoints(500, 5000)
             time = np.linspace(0, len(sw.values) /
                                sw.wave.getframerate(), num=len(sw.values))
-            # TODO check if okay to simply plot different times
             plt.plot(time, sw.values, label=f"{sw.name}.wav")
             clr = np.random.rand(3,)
             if not sw.cleaned:
@@ -192,13 +190,10 @@ def plot_waves(
             title += f" {sw.name}.wav"
             N = int(sw.wave.getframerate() * window_dur)
             f = sw.wave.getframerate() * np.arange(N / 2) / N
-            # TODO check if okay to simply plot different freqs
             y = dft(sw, window_t=window_t, window_func=window_func)
             y = y + y.min()
             y = y / y.max() * 100
-            # plt.plot(f, y, label=f"{sw.name}.wav")
-            # TODO fix
-            plt.bar(f, y, align="center", width=f[1]-f[0])
+            plt.bar(f, y, align="center", width=f[1]-f[0], label=f"{sw.name}.wav")
 
         title += f", window_t={window_t}, window_func={window_func}"
         plt.title(title)
@@ -320,10 +315,13 @@ def generate_wave(name, n, t):
     wav = wave.open("./output/" + name + ".wav", "wb")
     wav.setframerate(framerate)
     wav.setnchannels(1)
-    wav.setsampwidth(4)
+    wav.setsampwidth(2)
 
-    # Write sound
-    wav.writeframes(vals)
+    # Scale the floating-point signal into 16-bit PCM range before writing.
+    peak = np.max(np.abs(vals))
+    samples = (vals / peak * 32767).astype(np.int16) if peak else vals.astype(np.int16)
+    wav.writeframes(samples.tobytes())
+    wav.close()
 
     sw = SoundWave(name, wav, vals)
     return sw
@@ -340,8 +338,8 @@ def dft(sw: SoundWave, window_t: int, window_func: str):
     # Calculate number of samples
     N = int(sw.wave.getframerate() * window_dur)
 
-    # TODO check if we should be cutting this at all
-    y = sw.values
+    # Work on a float copy so the window function doesn't mutate the stored samples.
+    y = sw.values.astype(np.float64)
 
     if len(y) == 0:
         raise ValueError("sw.values cannot be empty")
@@ -424,7 +422,7 @@ def main():
             if len(cmd) < 2:
                 name = "wave-" + str(len(sound_waves.keys()))
             else:
-                if re.search("[^a-zA-Z0-9_\\-]", cmd[1]) != None:
+                if re.search(r"[^a-zA-Z0-9_-]", cmd[1]) != None:
                     print(
                         f"😅 Oops! The sound wave name can only comprise of a-z, A-Z, 0-9, '_' or '-' characters. How about \"Bach-Outclassed-2022\"?")
                     continue
@@ -434,7 +432,7 @@ def main():
             if len(cmd) < 3:
                 n = 10
             else:
-                if re.search("\D", cmd[2]) != None:
+                if re.search(r"\D", cmd[2]) != None:
                     print(
                         f"😅 Oops! You specified an invalid number of harmonics: \"{cmd[2]}\" - try giving a number, like 10!")
                     continue
@@ -444,7 +442,7 @@ def main():
             if len(cmd) < 4:
                 t = 100
             else:
-                if re.search("\D", cmd[3]) != None:
+                if re.search(r"\D", cmd[3]) != None:
                     print(
                         f"😅 Oops! You specified an invalid wave duration: \"{cmd[2]}\" - try giving a number, like 100!")
                     continue
@@ -554,11 +552,8 @@ def main():
                 print(TEXT_INVALID_SYNTAX_PLOT_TOO_MANY % plot_type)
                 continue
 
-            # try:
             plot_waves(to_compare, plot_type=plot_type,
                        window_t=window_t, window_func=window_f)
-            # except ValueError:
-            # print(TEXT_INVALID_SYNTAX_PLOT_WINDOW)
 
         elif func == "quit":
             quit()

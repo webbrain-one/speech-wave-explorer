@@ -1,15 +1,10 @@
-FROM python
+FROM python:3.11-slim
 
-RUN ["pip", "install", "wave"]
+WORKDIR /app
 
-RUN ["pip", "install", "numpy"]
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN ["pip", "install", "matplotlib"]
+COPY . .
 
-RUN ["pip", "install", "scipy"]
-
-COPY . /home
-
-WORKDIR /home
-
-ENTRYPOINT [ "python", "main.py"]
+ENTRYPOINT ["python", "main.py"]

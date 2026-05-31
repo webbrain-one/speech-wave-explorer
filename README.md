@@ -1,6 +1,25 @@
 # Python Sound Wave Analysis
 
-This program processes any given `.wav` signal to remove silence at the beginning/end of the record, and attempts to identify speech inside the wave. The wave(s) are then plotted as histograms, spectograms, etc. One or multiple waves may be plotted for comparison.
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+![Status](https://img.shields.io/badge/status-portfolio%20project-lightgrey)
+
+A small interactive command-line tool for exploring speech recordings. It loads `.wav` files, automatically trims the silence at the start and end of each clip, detects the spoken word inside, and plots the signal as a waveform, magnitude histogram, or spectrogram. One or multiple recordings may be plotted together for comparison.
+
+## Features
+
+- 🎙️ Loads 16-bit `.wav` files, mono or stereo (stereo is auto-downmixed to mono).
+- ✂️ Automatic speech-endpoint detection that trims leading and trailing silence.
+- 📈 Three plot types: waveform (with speech borders marked), magnitude histogram, and spectrogram.
+- 🪟 Selectable window function (Hamming / Hanning / none) and window size.
+- 🆚 Overlay multiple recordings on a single plot for side-by-side comparison.
+- 🎧 Synthesize random harmonic test tones with the `gen` command.
+- 💬 Friendly interactive REPL with helpful error messages.
+
+## How It Works
+
+- **Endpoint detection** estimates a noise floor from the first 100 ms of the clip, then flags every short window whose mean absolute amplitude rises above that threshold as speech. Brief gaps and spikes are smoothed out before the speech borders are drawn.
+- **Frequency analysis** uses a Discrete Fourier Transform (NumPy's FFT under the hood) with an optional Hamming/Hanning window, while the spectrogram is built with SciPy's `signal.spectrogram`.
 
 ## Author
 
@@ -22,10 +41,12 @@ This will clone the repository onto your local computer.
 
 This program requires Python, so if it isn't installed on your computer, you can download it from the [Python.org website.](https://www.python.org/downloads/)
 
-Next, install the required libraries for Python using pip:
+Next, install the required libraries (ideally inside a virtual environment):
 
 ```
-pip install wave numpy matplotlib scipy
+python -m venv .venv
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
 You're good to go!
@@ -159,3 +180,7 @@ gen sample 10 2000
 This command will generate a sound wave named `sample.wav` in the `output` folder, composed of 10 elementary harmonics, and with a total signal duration of 2,000ms (2s). The harmonics are generated randomly. Here's what the sound may look like:
 
 ![Generated sound example](./res/output.png)
+
+## License
+
+Released under the [MIT License](./LICENSE).
