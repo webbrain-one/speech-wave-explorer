@@ -58,8 +58,9 @@ class SoundWave:
             noise_mask[i:(i+window_w)] = j
             i += window_w
 
-        # Smooth the mask: re-label speech runs shorter than p frames as noise
-        # to drop brief spikes. (Could likely be vectorized.)
+        # Smoothing pass 1: bridge silence gaps shorter than p samples by
+        # relabelling them as speech, so a brief pause doesn't split one word.
+        # (O(n) Python loop; could be vectorized.)
         length = 0
         start = -1
         curr = 0
@@ -72,6 +73,8 @@ class SoundWave:
             curr += 1
             length += 1
 
+        # Smoothing pass 2: drop speech runs shorter than r samples by
+        # relabelling them as silence, removing brief spurious bursts.
         length = 0
         start = -1
         curr = 0
